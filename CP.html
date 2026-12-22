@@ -159,30 +159,14 @@
 </div>
 
 <script>
-    const PASS_HASH = "e69cb8fa238922f1f14585fa4be32281f7518dc22f0c52862583804e16c6371e2";
+    const PASS_CODE = "ahmed2007";
 
-    async function sha256Hex(text) {
-        const buf = new TextEncoder().encode(text);
-        const hashBuf = await crypto.subtle.digest("SHA-256", buf);
-        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    async function unlockApp() {
+    function unlockApp() {
         const val = document.getElementById("passInput").value;
         const errEl = document.getElementById("lockError");
         errEl.textContent = "";
 
-        if (window.crypto && window.crypto.subtle) {
-            try {
-                const h = await sha256Hex(val);
-                if (h === PASS_HASH) {
-                    showApp();
-                    return;
-                }
-            } catch (_) {}
-        }
-
-        if (val === "ahmed2007") {
+        if (val === PASS_CODE) {
             showApp();
         } else {
             errEl.textContent = "كلمة المرور غير صحيحة.";
@@ -252,8 +236,7 @@
     function downloadFile() {
         const content = document.getElementById('outputText').value;
         const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-        const url =index
-        h<img src="" alt="">URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = outputFileName;
