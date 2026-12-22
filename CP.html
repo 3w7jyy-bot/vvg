@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>محول تنسيق ملفات الرواتب</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 750px;
+            padding: 24px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border-top: 5px solid #0f2c59;
+        }
+        .lock-box {
+            max-width: 380px;
+            margin: 60px auto;
+            text-align: center;
+        }
+        .lock-box input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+            margin-bottom: 12px;
+            direction: ltr;
+            text-align: center;
+        }
+        .error-msg {
+            color: #b91c1c;
+            font-size: 13px;
+            margin-top: 8px;
+            min-height: 18px;
+        }
+        #appContent {
+            display: none;
+        }
+        h2 {
+            margin-top: 0;
+            color: #0f2c59;
+            font-size: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+        .upload-box {
+            border: 2px dashed #94a3b8;
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            background-color: #f8fafc;
+        }
+        input[type="file"] {
+            margin-top: 10px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: #0f2c59;
+        }
+        textarea {
+            width: 100%;
+            height: 180px;
+            padding: 10px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+            direction: ltr;
+            text-align: left;
+            white-space: pre;
+            overflow-x: auto;
+            resize: vertical;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .btn-convert {
+            background-color: #0f2c59;
+            color: #ffffff;
+        }
+        .btn-download {
+            background-color: #15803d;
+            color: #ffffff;
+            display: none;
+        }
+        .status {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #0f2c59;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container lock-box" id="lockScreen">
+    <h2>دخول الأداة</h2>
+    <input type="password" id="passInput" placeholder="أدخل كلمة المرور" onkeydown="if(event.key==='Enter') unlockApp()">
+    <button class="btn-convert" onclick="unlockApp()">دخول</button>
+    <div class="error-msg" id="lockError"></div>
+</div>
+
+<div class="container" id="appContent">
+    <h2>تحويل محاذاة الترويسة وتسمية الملف</h2>
+
+    <div class="upload-box">
+        <div>اختر ملف النص الأصلي (مثال: <code>04-4091501.txt</code>)</div>
+        <input type="file" id="fileInput" accept=".txt">
+    </div>
+
+    <label for="inputText">المحتوى الأصلي:</label>
+    <textarea id="inputText" placeholder="يمكنك رفع ملف أو لصق محتواه هنا مباشرة..."></textarea>
+
+    <div class="btn-group">
+        <button class="btn-convert" onclick="convertContent()">تحويل التنسيق</button>
+        <button class="btn-download" id="downloadBtn" onclick="downloadFile()">تحميل الملف المحوّل</button>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+
+    <div style="margin-top: 16px;">
+        <label for="outputText">المحتوى بعد التحويل:</label>
+        <textarea id="outputText" readonly></textarea>
+    </div>
+</div>
+
+<script>
+    const PASS_HASH = "e69cb8fa238922f1f14585fa4be32281f7518dc22f0c52862583804e16c6371e2";
+
+    async function sha256Hex(text) {
+        const buf = new TextEncoder().encode(text);
+        const hashBuf = await crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function unlockApp() {
+        const val = document.getElementById("passInput").value;
+        const errEl = document.getElementById("lockError");
+        errEl.textContent = "";
+
+        if (window.crypto && window.crypto.subtle) {
+            try {
+                const h = await sha256Hex(val);
+                if (h === PASS_HASH) {
+                    showApp();
+                    return;
+                }
+            } catch (_) {}
+        }
+
+        if (val === "ahmed2007") {
+            showApp();
+        } else {
+            errEl.textContent = "كلمة المرور غير صحيحة.";
+        }
+    }
+
+    function showApp() {
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("appContent").style.display = "block";
+    }
+
+    let outputFileName = "output (1).txt";
+
+    document.getElementById('fileInput').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // بناء اسم الملف الجديد بإضافة (1) قبل الامتداد
+        const dotIndex = file.name.lastIndexOf('.');
+        if (dotIndex !== -1) {
+            outputFileName = file.name.substring(0, dotIndex) + " (1)" + file.name.substring(dotIndex);
+        } else {
+            outputFileName = file.name + " (1)";
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (event) {
+            document.getElementById('inputText').value = event.target.result;
+            document.getElementById('statusMsg').textContent = "تم تحميل الملف: " + file.name;
+        };
+        reader.readAsText(file);
+    });
+
+    function convertContent() {
+        const rawText = document.getElementById('inputText').value;
+        if (!rawText.trim()) {
+            document.getElementById('statusMsg').textContent = "الرجاء رفع ملف أو لصق نص أولاً.";
+            return;
+        }
+
+        // الحفاظ على نوع نهاية السطر الأصلي (CRLF أو LF)
+        const lineEnding = rawText.includes('\r\n') ? '\r\n' : '\n';
+        const lines = rawText.split(/\r?\n/);
+
+        if (lines.length > 0 && lines[0].includes('\t')) {
+            const fields = lines[0].split('\t');
+            const lastIdx = fields.length - 1;
+            const lastField = fields[lastIdx];
+
+            // إزاحة الحقل الأخير بمقدار مسافة بادئة واحدة وتقليل مسافة لاحقة واحدة
+            // لتحويله من "04-4091501        " إلى " 04-4091501       "
+            if (lastField.length > 0 && !lastField.startsWith(' ') && lastField.endsWith(' ')) {
+                fields[lastIdx] = ' ' + lastField.slice(0, -1);
+                lines[0] = fields.join('\t');
+                document.getElementById('statusMsg').textContent = "تم تعديل محاذاة الحقل الأخير في السطر الأول بنجاح.";
+            } else {
+                document.getElementById('statusMsg').textContent = "الحقل الأخير في السطر الأول يحتوي بالفعل على مسافة بادئة أو لا ينتهي بمسافة.";
+            }
+        } else {
+            document.getElementById('statusMsg').textContent = "لم يتم العثور على فواصل (Tab) في السطر الأول.";
+        }
+
+        document.getElementById('outputText').value = lines.join(lineEnding);
+        document.getElementById('downloadBtn').style.display = 'block';
+    }
+
+    function downloadFile() {
+        const content = document.getElementById('outputText').value;
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url =index
+        h<img src="" alt="">URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = outputFileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>
